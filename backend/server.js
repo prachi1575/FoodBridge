@@ -965,4 +965,23 @@ app.post(
 // ==========================================
 
 // VERCEL EXPORT
-module.exports = server;
+const PORT = process.env.PORT || 5000;
+
+const startServer = async () => {
+    try {
+        await connectDB();
+
+        await expireDonations();
+
+        server.listen(PORT, "0.0.0.0", () => {
+            console.log(`FoodBridge server running on port ${PORT}`);
+            console.log("Socket.IO server is ready");
+        });
+
+    } catch (error) {
+        console.error("Server startup failed:", error.message);
+        process.exit(1);
+    }
+};
+
+startServer();
