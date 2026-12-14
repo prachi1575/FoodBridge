@@ -1,7 +1,8 @@
 const API_URL = "https://foodbridge-backend-mm21.onrender.com/api/auth";
 
+// LOGIN USER
 export async function loginUser(email, password) {
-    const response = await fetch(`${API_URL}/auth/login`, {
+    const response = await fetch(`${API_URL}/login`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
@@ -19,17 +20,20 @@ export async function loginUser(email, password) {
         throw new Error("Login response is missing the token or user");
     }
 
+    // Store authentication details
     localStorage.setItem("token", result.token);
     localStorage.setItem("user", JSON.stringify(result.user));
 
     return result;
 }
 
+// LOGOUT USER
 export function logoutUser() {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
 }
 
+// GET AUTHENTICATION TOKEN
 export function getToken() {
     return localStorage.getItem("token");
 }
