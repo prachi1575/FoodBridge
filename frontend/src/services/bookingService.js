@@ -1,5 +1,6 @@
-const API_URL = "https://foodbridge-backend-mm21.onrender.com/api/auth";
+const API_URL = "https://foodbridge-backend-mm21.onrender.com/api";
 
+// Get JWT token for authentication
 const getAuthHeaders = () => {
     const token = localStorage.getItem("token");
 
@@ -8,16 +9,30 @@ const getAuthHeaders = () => {
         : {};
 };
 
+// Handle API responses safely
 const readResponse = async (response) => {
-    const result = await response.json();
+    const text = await response.text();
+
+    let result;
+
+    try {
+        result = JSON.parse(text);
+    } catch (error) {
+        throw new Error(
+            `Server returned an invalid response. Status: ${response.status}. Check the API URL and backend deployment.`
+        );
+    }
 
     if (!response.ok) {
-        throw new Error(result.message || `Request failed: ${response.status}`);
+        throw new Error(
+            result.message || `Request failed: ${response.status}`
+        );
     }
 
     return result;
 };
 
+// NGO: Request food from a donor
 export const requestBooking = async (
     donationId,
     requestedQuantity,
@@ -39,24 +54,35 @@ export const requestBooking = async (
     return readResponse(response);
 };
 
+// NGO: Get my booking requests
 export const getMyBookings = async () => {
     const response = await fetch(`${API_URL}/bookings/my`, {
-        headers: getAuthHeaders()
+        method: "GET",
+        headers: {
+            ...getAuthHeaders()
+        }
     });
 
     const result = await readResponse(response);
+
     return result.data;
 };
 
+// DONOR: Get booking requests received
 export const getBookingRequests = async () => {
     const response = await fetch(`${API_URL}/bookings/requests`, {
-        headers: getAuthHeaders()
+        method: "GET",
+        headers: {
+            ...getAuthHeaders()
+        }
     });
 
     const result = await readResponse(response);
+
     return result.data;
 };
 
+// DONOR: Accept or reject a booking
 export const respondToBooking = async (bookingId, action) => {
     const response = await fetch(
         `${API_URL}/bookings/${bookingId}/respond`,
@@ -66,7 +92,9 @@ export const respondToBooking = async (bookingId, action) => {
                 "Content-Type": "application/json",
                 ...getAuthHeaders()
             },
-            body: JSON.stringify({ action })
+            body: JSON.stringify({
+                action
+            })
         }
     );
 
