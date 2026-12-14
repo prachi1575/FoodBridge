@@ -150,14 +150,14 @@ io.on("connection", (socket) => {
             );
 
             if (result.error) {
-                if (typeof callback === "function") {
-                    callback({
-                        success: false,
-                        message: result.error
-                    });
-                }
-                return;
-            }
+    if (typeof callback === "function") {
+        callback({
+            success: false,
+            message: result.error
+        });
+    }
+    return;
+}
 
             const room = `booking:${bookingId}`;
 
@@ -264,12 +264,12 @@ io.on("connection", (socket) => {
                 populatedMessage
             );
 
-            if (typeof callback === "function") {
-                callback({
-                    success: true,
-                    message: "Message sent"
-                });
-            }
+        if (typeof callback === "function") {
+    callback({
+        success: true,
+        message: populatedMessage
+    });
+}
 
         } catch (error) {
             console.error("Socket message error:", error);
