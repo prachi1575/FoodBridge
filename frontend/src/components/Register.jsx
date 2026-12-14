@@ -1,7 +1,6 @@
 import { useState } from "react";
 
-const API_URL = "http://localhost:5000/api/auth";
-
+const API_URL = "https://foodbridge-backend-mm21.onrender.com/api/auth";
 function Register({ onRegistered, onSwitchToLogin }) {
     const [formData, setFormData] = useState({
         name: "",

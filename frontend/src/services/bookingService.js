@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:5000/api";
+const API_URL = "https://foodbridge-backend-mm21.onrender.com/api/auth";
 
 const getAuthHeaders = () => {
     const token = localStorage.getItem("token");

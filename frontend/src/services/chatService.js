@@ -1,8 +1,7 @@
 import { io } from "socket.io-client";
 
-const API_URL = "http://localhost:5000/api";
-const SOCKET_URL = "http://localhost:5000";
-
+const API_URL = "https://foodbridge-backend-mm21.onrender.com/api/auth";
+const SOCKET_URL =   "https://foodbridge-backend-mm21.onrender.com/api/auth";
 const getToken = () => localStorage.getItem("token");
 
 // REST REQUEST
