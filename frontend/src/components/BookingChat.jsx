@@ -23,22 +23,45 @@ export default function BookingChat({
     const bottomRef = useRef(null);
     const socketRef = useRef(null);
 
-    // LOAD OLD MESSAGES AND CONNECT SOCKET
+    // ADD MESSAGE WITHOUT DUPLICATES
+    const addMessage = (message) => {
+        if (!message) return;
+
+        setMessages((previous) => {
+            const exists = previous.some(
+                (item) => String(item._id) === String(message._id)
+            );
+
+            if (exists) return previous;
+
+            return [...previous, message];
+        });
+    };
+
+    // LOAD MESSAGES
+    const loadMessages = async () => {
+        const result = await getMessages(bookingId);
+
+        const loadedMessages = Array.isArray(result)
+            ? result
+            : result?.data || [];
+
+        setMessages(loadedMessages);
+    };
+
+    // CONNECT CHAT
     useEffect(() => {
         let active = true;
 
         const initializeChat = async () => {
             try {
                 setError("");
+                setConnected(false);
 
-                // Load previous messages from MongoDB.
-                const result = await getMessages(bookingId);
+                await loadMessages();
 
                 if (!active) return;
 
-                setMessages(result.data || []);
-
-                // Connect Socket.IO.
                 const socket = connectChatSocket();
 
                 socketRef.current = socket;
@@ -47,16 +70,18 @@ export default function BookingChat({
                     if (!active) return;
 
                     setConnected(true);
+                    setError("");
 
-                    // Join the booking-specific room.
                     socket.emit(
                         "joinBooking",
                         bookingId,
                         (response) => {
+                            if (!active) return;
+
                             if (!response?.success) {
                                 setError(
                                     response?.message ||
-                                    "Could not join chat"
+                                    "Could not join booking chat"
                                 );
                             }
                         }
@@ -64,27 +89,21 @@ export default function BookingChat({
                 });
 
                 socket.on("disconnect", () => {
-                    setConnected(false);
+                    if (active) setConnected(false);
                 });
 
                 socket.on("connect_error", (err) => {
+                    if (!active) return;
+
                     setConnected(false);
-                    setError(err.message);
+                    setError(err.message || "Chat connection failed");
                 });
 
-                // Receive new messages instantly.
+                // RECEIVE NEW MESSAGES
                 socket.on("newMessage", (message) => {
-                    setMessages((previousMessages) => {
-                        const alreadyExists = previousMessages.some(
-                            (item) => item._id === message._id
-                        );
-
-                        if (alreadyExists) {
-                            return previousMessages;
-                        }
-
-                        return [...previousMessages, message];
-                    });
+                    if (active) {
+                        addMessage(message);
+                    }
                 });
 
             } catch (err) {
@@ -100,13 +119,14 @@ export default function BookingChat({
             active = false;
 
             if (socketRef.current) {
+                socketRef.current.removeAllListeners();
                 socketRef.current.disconnect();
                 socketRef.current = null;
             }
         };
     }, [bookingId]);
 
-    // AUTO SCROLL TO LATEST MESSAGE
+    // AUTO SCROLL
     useEffect(() => {
         bottomRef.current?.scrollIntoView({
             behavior: "smooth"
@@ -123,7 +143,7 @@ export default function BookingChat({
         if (!trimmedText || sending) return;
 
         if (!socket || !socket.connected) {
-            setError("Not connected to chat. Please wait.");
+            setError("Chat is not connected. Please wait.");
             return;
         }
 
@@ -136,7 +156,7 @@ export default function BookingChat({
                 bookingId,
                 text: trimmedText
             },
-            (response) => {
+            async (response) => {
                 setSending(false);
 
                 if (!response?.success) {
@@ -147,6 +167,20 @@ export default function BookingChat({
                 }
 
                 setText("");
+
+                try {
+                    // If backend returns the saved message, add it.
+                    if (response.message) {
+                        addMessage(response.message);
+                    } else {
+                        // Otherwise fetch the saved messages from MongoDB.
+                        await loadMessages();
+                    }
+                } catch (err) {
+                    setError(
+                        "Message sent, but could not refresh chat."
+                    );
+                }
             }
         );
     };
@@ -158,7 +192,9 @@ export default function BookingChat({
                 <h3>Chat about this booking</h3>
 
                 <span>
-                    {connected ? "🟢 Connected" : "🔴 Connecting..."}
+                    {connected
+                        ? "🟢 Connected"
+                        : "🔴 Connecting..."}
                 </span>
 
                 {onClose && (
@@ -183,7 +219,7 @@ export default function BookingChat({
                     <p>No messages yet. Send the first message.</p>
                 )}
 
-                {messages.map((message) => {
+                {messages.map((message, index) => {
                     const senderId =
                         message.sender?._id || message.sender;
 
@@ -192,7 +228,7 @@ export default function BookingChat({
 
                     return (
                         <div
-                            key={message._id}
+                            key={message._id || index}
                             className={`chat-message ${
                                 isMine ? "mine" : "theirs"
                             }`}
@@ -226,7 +262,9 @@ export default function BookingChat({
             >
                 <input
                     value={text}
-                    onChange={(event) => setText(event.target.value)}
+                    onChange={(event) =>
+                        setText(event.target.value)
+                    }
                     placeholder="Type a message..."
                     maxLength={2000}
                     aria-label="Message"
