@@ -1,10 +1,32 @@
 import { io } from "socket.io-client";
 
-const API_URL = "https://foodbridge-backend-mm21.onrender.com/api/auth";
-const SOCKET_URL =   "https://foodbridge-backend-mm21.onrender.com/api/auth";
+const API_URL = "https://foodbridge-backend-mm21.onrender.com/api";
+const SOCKET_URL = "https://foodbridge-backend-mm21.onrender.com";
+
 const getToken = () => localStorage.getItem("token");
 
-// REST REQUEST
+// HANDLE API RESPONSE
+const readResponse = async (response) => {
+    const text = await response.text();
+
+    let data;
+
+    try {
+        data = JSON.parse(text);
+    } catch {
+        throw new Error(
+            `Invalid server response (${response.status}). Check the backend URL and deployment.`
+        );
+    }
+
+    if (!response.ok) {
+        throw new Error(data.message || "Chat request failed");
+    }
+
+    return data;
+};
+
+// COMMON REST REQUEST
 const request = async (url, options = {}) => {
     const token = getToken();
 
@@ -19,18 +41,29 @@ const request = async (url, options = {}) => {
         }
     });
 
-    const data = await response.json();
-
-    if (!response.ok) {
-        throw new Error(data.message || "Chat request failed");
-    }
-
-    return data;
+    return readResponse(response);
 };
 
 // GET OLD MESSAGES FROM DATABASE
-export const getMessages = (bookingId) => {
-    return request(`/bookings/${bookingId}/messages`);
+export const getMessages = async (bookingId) => {
+    const result = await request(
+        `/bookings/${bookingId}/messages`
+    );
+
+    return result.data;
+};
+
+// SEND MESSAGE THROUGH REST API
+export const sendMessage = async (bookingId, text) => {
+    const result = await request(
+        `/bookings/${bookingId}/messages`,
+        {
+            method: "POST",
+            body: JSON.stringify({ text })
+        }
+    );
+
+    return result.data;
 };
 
 // CREATE SOCKET CONNECTION
@@ -41,6 +74,9 @@ export const connectChatSocket = () => {
         auth: {
             token
         },
-        transports: ["websocket", "polling"]
+        transports: ["websocket", "polling"],
+        reconnection: true,
+        reconnectionAttempts: 5,
+        reconnectionDelay: 1000
     });
 };
