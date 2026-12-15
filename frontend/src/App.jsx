@@ -91,12 +91,12 @@ function App() {
         let countdown;
 
         if (days > 0) {
-            countdown = `${days}d ${hours}h remaining`;
-        } else if (hours > 0) {
-            countdown = `${hours}h ${minutes}m remaining`;
-        } else {
-            countdown = `${minutes}m ${seconds}s remaining`;
-        }
+    countdown = `${days}d ${hours}h ${minutes}m ${seconds}s remaining`;
+} else if (hours > 0) {
+    countdown = `${hours}h ${minutes}m ${seconds}s remaining`;
+} else {
+    countdown = `${minutes}m ${seconds}s remaining`;
+}
 
         if (remaining <= 6 * 60 * 60 * 1000) {
             return {
